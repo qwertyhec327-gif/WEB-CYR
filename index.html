@@ -1,0 +1,1516 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Arduino Car Lab - Códigos y Simulación</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    /* Estilos personalizados para scrollbars y elementos interactivos */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #1e293b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #475569;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #10b981;
+    }
+    .code-container {
+      font-family: 'Fira Code', 'Courier New', Courier, monospace;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      50% { transform: scale(1.1); opacity: 0.4; }
+      100% { transform: scale(0.95); opacity: 0.8; }
+    }
+    .sensor-wave {
+      animation: pulse-ring 2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-emerald-500 selection:text-slate-900">
+
+  <!-- Header -->
+  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-50 px-4 py-3">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="bg-gradient-to-tr from-emerald-500 to-teal-400 p-2 rounded-xl shadow-lg shadow-emerald-500/10">
+          <i class="fa-solid fa-car-side text-slate-950 text-xl"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-lg leading-tight tracking-wide text-white">Arduino Robot Car Studio</h1>
+          <p class="text-xs text-slate-400">Guía interactiva, códigos limpios y simulador de hardware</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="flex h-3 w-3 relative">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+        </span>
+        <span class="text-xs font-semibold text-slate-300 bg-slate-800 px-2.5 py-1 rounded-full border border-slate-700">IDE v1.8+ Compatible</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Grid Layout -->
+  <main class="flex-grow max-w-7xl w-full mx-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-6">
+    
+    <!-- Left Column: Code Selector & View/Download (7 Cols) -->
+    <section class="lg:col-span-7 flex flex-col gap-4">
+      
+      <!-- Selector Tabs -->
+      <div class="bg-slate-900 border border-slate-800 p-1.5 rounded-2xl flex flex-col md:flex-row gap-1">
+        <button onclick="switchTab('basic')" id="btn-basic" class="tab-btn flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-medium transition-all duration-200 bg-emerald-600 text-slate-950 shadow-md shadow-emerald-600/10">
+          <i class="fa-solid fa-wand-magic-sparkles"></i> 1. Básico Autónomo
+        </button>
+        <button onclick="switchTab('bluetooth')" id="btn-bluetooth" class="tab-btn flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 transition-all duration-200">
+          <i class="fa-brands fa-bluetooth"></i> 2. Bluetooth RC
+        </button>
+        <button onclick="switchTab('advanced')" id="btn-advanced" class="tab-btn flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 transition-all duration-200">
+          <i class="fa-solid fa-microchip"></i> 3. Obstáculos + IR
+        </button>
+      </div>
+
+      <!-- Code Card -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl flex flex-col flex-grow overflow-hidden shadow-xl">
+        <!-- Code Actions Header -->
+        <div class="bg-slate-900/90 border-b border-slate-800 p-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <span class="h-2.5 w-2.5 rounded-full bg-red-500"></span>
+            <span class="h-2.5 w-2.5 rounded-full bg-yellow-500"></span>
+            <span class="h-2.5 w-2.5 rounded-full bg-green-500"></span>
+            <span class="text-xs font-semibold text-slate-400 ml-2" id="code-filename">codigo_basico_autonomo.ino</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="copyCurrentCode()" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium py-1.5 px-3 rounded-lg border border-slate-700 active:scale-95 transition-all">
+              <i class="fa-solid fa-copy"></i> Copiar Código
+            </button>
+            <button onclick="downloadCurrentCode()" class="flex items-center gap-1.5 bg-emerald-600/20 hover:bg-emerald-600 text-emerald-400 hover:text-slate-950 text-xs font-semibold py-1.5 px-3 rounded-lg border border-emerald-500/30 hover:border-emerald-500 active:scale-95 transition-all">
+              <i class="fa-solid fa-download"></i> Descargar .ino
+            </button>
+          </div>
+        </div>
+
+        <!-- Code Block -->
+        <div class="p-4 overflow-y-auto max-h-[580px] bg-slate-950 code-container text-xs text-slate-300 leading-relaxed relative">
+          <pre id="code-display" class="whitespace-pre overflow-x-auto select-text font-mono text-emerald-400/90"></pre>
+        </div>
+        
+        <!-- Code Summary Footer -->
+        <div class="bg-slate-900 border-t border-slate-800 p-3.5 px-4 text-xs text-slate-400 flex items-center justify-between" id="code-meta-container">
+          <span id="code-desc">Conduce el coche en un bucle predefinido: 10s adelante, 1s quieto, 2s giro.</span>
+          <span class="font-mono text-slate-500" id="code-size">~1.2 KB</span>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Right Column: Live Simulator & Diagrams (5 Cols) -->
+    <section class="lg:col-span-5 flex flex-col gap-6">
+
+      <!-- Interactive Simulator Box -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col gap-4 shadow-xl">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-gamepad text-emerald-500 text-lg"></i>
+            <h2 class="font-bold text-sm tracking-wide text-white uppercase">Simulación en Tiempo Real</h2>
+          </div>
+          <!-- Quick Mode Select in simulation -->
+          <div class="flex bg-slate-950 p-1 rounded-lg border border-slate-800 text-[10px]" id="sim-modes-selector">
+            <button onclick="setSimMode('manual')" id="sim-btn-manual" class="px-2 py-1 rounded font-semibold bg-slate-800 text-slate-200">MANUAL</button>
+            <button onclick="setSimMode('roomba')" id="sim-btn-roomba" class="px-2 py-1 rounded font-semibold text-slate-500">ROOMBA</button>
+            <button onclick="setSimMode('ir')" id="sim-btn-ir" class="px-2 py-1 rounded font-semibold text-slate-500">IR LINE</button>
+          </div>
+        </div>
+
+        <!-- Simulated Monitor Serial & Canvas Container -->
+        <div class="relative bg-slate-950 rounded-xl border border-slate-800 overflow-hidden group">
+          <!-- Canvas -->
+          <canvas id="simCanvas" class="w-full bg-slate-950 aspect-[4/3] block cursor-crosshair"></canvas>
+          
+          <!-- Instructions overlay for manual mode -->
+          <div id="canvas-overlay" class="absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex flex-col items-center justify-center text-center p-6 transition-all duration-300 pointer-events-none opacity-0">
+            <i class="fa-solid fa-keyboard text-3xl text-emerald-500 mb-2 animate-bounce"></i>
+            <h3 class="text-sm font-semibold text-white">¡Control de Teclado Activado!</h3>
+            <p class="text-xs text-slate-400 mt-1 max-w-[250px]">Usa las teclas <b class="text-emerald-400">W A S D</b> para conducir y <b class="text-emerald-400">X</b> para frenar el coche virtual.</p>
+          </div>
+        </div>
+
+        <!-- Serial Monitor Output (Arduino IDE style) -->
+        <div class="bg-slate-950 rounded-xl border border-slate-800 p-3 flex flex-col font-mono text-[11px] h-32 overflow-hidden shadow-inner">
+          <div class="flex items-center justify-between border-b border-slate-800/60 pb-1.5 mb-1.5 text-slate-500">
+            <span><i class="fa-solid fa-terminal text-[10px]"></i> Monitor Serie - 9600 baudios</span>
+            <button onclick="clearSerial()" class="hover:text-red-400 transition-colors"><i class="fa-solid fa-trash-can"></i> Limpiar</button>
+          </div>
+          <div id="serial-output" class="flex-grow overflow-y-auto flex flex-col gap-0.5 text-slate-400">
+            <div class="text-emerald-500 font-bold">--- Monitor Inicializado ---</div>
+            <div class="text-slate-500">Esperando comandos... Envía caracteres para interactuar.</div>
+          </div>
+        </div>
+
+        <!-- Interactive Remote Controls (Only visible/enabled for Bluetooth/Manual Mode) -->
+        <div id="manual-controls" class="grid grid-cols-12 gap-3 bg-slate-950/40 p-3 rounded-xl border border-slate-800">
+          <!-- Direction D-Pad -->
+          <div class="col-span-6 flex flex-col items-center justify-center gap-1">
+            <button onclick="sendKey('W')" class="w-10 h-10 bg-slate-800 active:bg-emerald-600 hover:bg-slate-700 rounded-xl border border-slate-700 flex items-center justify-center text-white transition-all shadow-md active:scale-90" title="Avanzar (W)"><i class="fa-solid fa-chevron-up"></i></button>
+            <div class="flex gap-1 justify-center w-full">
+              <button onclick="sendKey('A')" class="w-10 h-10 bg-slate-800 active:bg-emerald-600 hover:bg-slate-700 rounded-xl border border-slate-700 flex items-center justify-center text-white transition-all shadow-md active:scale-90" title="Girar Izquierda (A)"><i class="fa-solid fa-chevron-left"></i></button>
+              <button onclick="sendKey('X')" class="w-10 h-10 bg-red-950/60 text-red-400 active:bg-red-600 active:text-slate-950 hover:bg-red-900/40 rounded-xl border border-red-900/50 flex items-center justify-center transition-all shadow-md active:scale-90" title="Parar (X)"><i class="fa-solid fa-circle"></i></button>
+              <button onclick="sendKey('D')" class="w-10 h-10 bg-slate-800 active:bg-emerald-600 hover:bg-slate-700 rounded-xl border border-slate-700 flex items-center justify-center text-white transition-all shadow-md active:scale-90" title="Girar Derecha (D)"><i class="fa-solid fa-chevron-right"></i></button>
+            </div>
+            <button onclick="sendKey('S')" class="w-10 h-10 bg-slate-800 active:bg-emerald-600 hover:bg-slate-700 rounded-xl border border-slate-700 flex items-center justify-center text-white transition-all shadow-md active:scale-90" title="Retroceder (S)"><i class="fa-solid fa-chevron-down"></i></button>
+          </div>
+
+          <!-- Speed & Utilities Column -->
+          <div class="col-span-6 flex flex-col justify-center gap-2 pl-2 border-l border-slate-800">
+            <div class="flex items-center justify-between text-xs text-slate-400">
+              <span>Velocidad PWM:</span>
+              <span id="speed-label" class="font-bold text-emerald-400 font-mono">180</span>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="sendKey('+')" class="flex-1 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs font-bold border border-slate-700 active:scale-95 text-white" title="Subir Velocidad (+)"><i class="fa-solid fa-plus mr-1"></i> Acelerar</button>
+              <button onclick="sendKey('-')" class="flex-1 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs font-bold border border-slate-700 active:scale-95 text-white" title="Bajar Velocidad (-)"><i class="fa-solid fa-minus mr-1"></i> Frenar</button>
+            </div>
+            <div class="h-px bg-slate-800 my-1"></div>
+            <div class="flex gap-2">
+              <button onclick="sendKey('J')" id="roomba-toggle-btn" class="flex-grow py-1.5 bg-slate-800/80 hover:bg-slate-800 rounded-lg text-[10px] font-bold border border-slate-700 transition-colors text-slate-300">Modo Roomba</button>
+              <button onclick="sendKey('M')" id="ir-toggle-btn" class="flex-grow py-1.5 bg-slate-800/80 hover:bg-slate-800 rounded-lg text-[10px] font-bold border border-slate-700 transition-colors text-slate-300">Modo IR</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Hardware Pin Mapping Diagram (Interactive reference card) -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3 shadow-xl">
+        <div class="flex items-center gap-2 border-b border-slate-800 pb-2.5">
+          <i class="fa-solid fa-circle-nodes text-emerald-500"></i>
+          <h2 class="font-bold text-sm tracking-wide text-white uppercase">Esquema de Pines del Circuito</h2>
+        </div>
+        <p class="text-xs text-slate-400 mb-1">Mapeo de conexiones físicas de Arduino según el código seleccionado:</p>
+        
+        <div class="grid grid-cols-2 gap-2 text-xs" id="pin-mapping-grid">
+          <!-- Pin maps loaded dynamically based on selected code -->
+        </div>
+
+        <div class="bg-slate-950 p-2.5 rounded-lg border border-slate-800 text-[10px] text-slate-500 flex gap-2 items-start mt-1">
+          <i class="fa-solid fa-circle-info text-emerald-500/70 mt-0.5 text-xs"></i>
+          <span><b>Nota de hardware:</b> Al programar el coche, recuerda desconectar el pin TX/RX de Bluetooth antes de subir el código para evitar conflictos de comunicación serial en el Arduino.</span>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Notification Toast -->
+  <div id="toast" class="fixed bottom-6 right-6 bg-slate-900 border border-emerald-500/30 text-white rounded-xl shadow-2xl p-4 flex items-center gap-3 translate-y-24 opacity-0 transition-all duration-300 pointer-events-none z-50">
+    <div class="bg-emerald-500/10 text-emerald-400 p-2 rounded-lg">
+      <i class="fa-solid fa-circle-check text-lg"></i>
+    </div>
+    <div>
+      <h4 class="font-bold text-xs text-emerald-400">Operación Exitosa</h4>
+      <p id="toast-text" class="text-[11px] text-slate-400 mt-0.5">Código copiado al portapapeles de manera segura.</p>
+    </div>
+  </div>
+
+  <!-- Hidden text area for clipboard copies -->
+  <textarea id="hidden-copier" class="absolute -top-[9999px] hidden"></textarea>
+
+  <!-- JS Logic and Simulations -->
+  <script>
+    // Arduino Codes from PDF corrected and nicely formatted
+    const codes = {
+      basic: {
+        filename: "codigo_basico_autonomo.ino",
+        size: "1.4 KB",
+        description: "Conducción secuencial automática libre utilizando solo puente H L293D a velocidades fijas.",
+        code: `// ==========================================
+//   CODIGO BASICO AUTONOMO
+// ==========================================
+
+// Pines del L293D conectados al Arduino
+// Motor izquierdo
+const int IN1 = 5; // Entrada 1 del L293D
+const int IN2 = 6; // Entrada 2 del L293D
+
+// Motor derecho
+const int IN3 = 9;  // Entrada 3 del L293D
+const int IN4 = 10; // Entrada 4 del L293D
+
+void setup() {
+  // Configurar todos los pines de control como salidas
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+  pinMode(IN3, OUTPUT);
+  pinMode(IN4, OUTPUT);
+}
+
+void loop() {
+  // Avanza 10 segundos
+  avanzar();
+  delay(10000);
+
+  // Para 1 segundo
+  parar();
+  delay(1000);
+
+  // Gira a la derecha 2 segundos
+  girarDerecha();
+  delay(2000);
+
+  // Avanza otros 10 segundos
+  avanzar();
+  delay(10000);
+
+  // Para de manera permanente
+  parar();
+  while(true); // Detiene el loop indefinidamente
+}
+
+// === Funciones de movimiento ===
+
+void avanzar() {
+  // Motor izquierdo avanza
+  digitalWrite(IN1, HIGH);
+  digitalWrite(IN2, LOW);
+  // Motor derecho avanza
+  digitalWrite(IN3, HIGH);
+  digitalWrite(IN4, LOW);
+}
+
+void parar() {
+  // Detiene por completo ambos motores
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, LOW);
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, LOW);
+}
+
+void girarDerecha() {
+  // Motor izquierdo avanza, motor derecho retrocede para giro cerrado
+  digitalWrite(IN1, HIGH);
+  digitalWrite(IN2, LOW);
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, HIGH);
+}`,
+        pins: [
+          { name: "IN1 (Motor Izq +)", pin: "D5" },
+          { name: "IN2 (Motor Izq -)", pin: "D6" },
+          { name: "IN3 (Motor Der +)", pin: "D9" },
+          { name: "IN4 (Motor Der -)", pin: "D10" },
+          { name: "Alimentación L293D", pin: "5V / VCC" },
+          { name: "GND Común", pin: "GND" }
+        ]
+      },
+      bluetooth: {
+        filename: "codigo_control_bluetooth.ino",
+        size: "3.2 KB",
+        description: "Control remoto del robot por Puerto Serie / Bluetooth con gestión de velocidades mediante modulación PWM.",
+        code: `// ==========================================
+//   CODIGO BLUETOOTH
+// ==========================================
+
+// --- Pines Motor A (Izquierdo) ---
+const int IN1 = 2;
+const int IN2 = 3;
+const int ENA = 9; // Habilitación PWM
+
+// --- Pines Motor B (Derecho) ---
+const int IN3 = 4;
+const int IN4 = 5;
+const int ENB = 10; // Habilitación PWM
+
+// --- Configuración de Velocidad (0-255) ---
+int velocidad = 180;
+const int PASO_VEL = 20;
+
+void setup() {
+  Serial.begin(9600); // Puerto serial a 9600 baudios (Módulo Bluetooth HC-06)
+  
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+  pinMode(ENA, OUTPUT);
+  pinMode(IN3, OUTPUT);
+  pinMode(IN4, OUTPUT);
+  pinMode(ENB, OUTPUT);
+  
+  detener();
+  imprimirMenu();
+}
+
+void loop() {
+  if (Serial.available() > 0) {
+    char tecla = Serial.read();
+
+    switch (tecla) {
+      case 'W': case 'w':
+        avanzar();
+        Serial.println(">> AVANZANDO");
+        break;
+
+      case 'S': case 's':
+        retroceder();
+        Serial.println(">> RETROCEDIENDO");
+        break;
+
+      case 'A': case 'a':
+        girarIzquierda();
+        Serial.println(">> GIRANDO IZQUIERDA");
+        break;
+
+      case 'D': case 'd':
+        girarDerecha();
+        Serial.println(">> GIRANDO DERECHA");
+        break;
+
+      case 'X': case 'x':
+        detener();
+        Serial.println(">> DETENIDO");
+        break;
+
+      case '+': case '=':
+        velocidad = min(velocidad + PASO_VEL, 255);
+        Serial.print(">> Velocidad: ");
+        Serial.println(velocidad);
+        break;
+
+      case '-': case '_': case ' ':
+        velocidad = max(velocidad - PASO_VEL, 60);
+        Serial.print(">> Velocidad: ");
+        Serial.println(velocidad);
+        break;
+
+      case '?':
+        imprimirMenu();
+        break;
+    }
+  }
+}
+
+// === Funciones de movimiento ===
+
+void avanzar() {
+  // Motor A hacia adelante
+  digitalWrite(IN1, HIGH);
+  digitalWrite(IN2, LOW);
+  analogWrite(ENA, velocidad);
+
+  // Motor B hacia adelante
+  digitalWrite(IN3, HIGH);
+  digitalWrite(IN4, LOW);
+  analogWrite(ENB, velocidad);
+}
+
+void retroceder() {
+  // Motor A hacia atrás
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, HIGH);
+  analogWrite(ENA, velocidad);
+
+  // Motor B hacia atrás
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, HIGH);
+  analogWrite(ENB, velocidad);
+}
+
+void girarIzquierda() {
+  // Motor A hacia atrás, Motor B hacia adelante (Giro cerrado)
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, HIGH);
+  analogWrite(ENA, velocidad);
+
+  digitalWrite(IN3, HIGH);
+  digitalWrite(IN4, LOW);
+  analogWrite(ENB, velocidad);
+}
+
+void girarDerecha() {
+  // Motor A hacia adelante, Motor B hacia atrás (Giro cerrado)
+  digitalWrite(IN1, HIGH);
+  digitalWrite(IN2, LOW);
+  analogWrite(ENA, velocidad);
+
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, HIGH);
+  analogWrite(ENB, velocidad);
+}
+
+void detener() {
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, LOW);
+  analogWrite(ENA, 0);
+
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, LOW);
+  analogWrite(ENB, 0);
+}
+
+void imprimirMenu() {
+  Serial.println("=============================");
+  Serial.println("    CONTROL DE 2 MOTORES     ");
+  Serial.println("=============================");
+  Serial.println("  W -> Avanzar");
+  Serial.println("  S -> Retroceder");
+  Serial.println("  A -> Girar Izquierda");
+  Serial.println("  D -> Girar Derecha");
+  Serial.println("  X -> Detener");
+  Serial.println("  + -> Aumentar velocidad");
+  Serial.println("  - -> Disminuir velocidad");
+  Serial.println("  ? -> Mostrar este menú");
+  Serial.println("=============================");
+  Serial.print(" Velocidad actual: ");
+  Serial.println(velocidad);
+  Serial.println("=============================");
+}`,
+        pins: [
+          { name: "IN1 (Motor A)", pin: "D2" },
+          { name: "IN2 (Motor A)", pin: "D3" },
+          { name: "ENA (PWM Motor A)", pin: "D9" },
+          { name: "IN3 (Motor B)", pin: "D4" },
+          { name: "IN4 (Motor B)", pin: "D5" },
+          { name: "ENB (PWM Motor B)", pin: "D10" },
+          { name: "Módulo Bluetooth RX", pin: "TX (D1)" },
+          { name: "Módulo Bluetooth TX", pin: "RX (D0)" }
+        ]
+      },
+      advanced: {
+        filename: "codigo_ultrasonido_roomba_ir.ino",
+        size: "5.1 KB",
+        description: "Código multifuncional que integra el control Bluetooth manual, modo evasor Roomba (Sensor de ultrasonidos) y modo seguidor de línea (Sensor Infrarrojo).",
+        code: `// ==========================================
+//   CODIGO COMPLETO: ULTRASONIDO + IR + ROOMBA
+// ==========================================
+
+// --- Pines Motor A (Izquierdo) ---
+const int IN1 = 2;
+const int IN2 = 3;
+const int ENA = 9; // PWM
+
+// --- Pines Motor B (Derecho) ---
+const int IN3 = 4;
+const int IN4 = 5;
+const int ENB = 10; // PWM
+
+// --- Sensor Ultrasónico (Sonar) ---
+const int TRIG_PIN = 7;
+const int ECHO_PIN = 8;
+
+// --- Sensor Infrarrojo (Línea) ---
+const int IR_PIN = 6; 
+
+// --- Configuración de Velocidades ---
+int velocidad = 180;
+const int PASO_VEL = 20;
+const int VEL_GIRO_IR = 100; // Velocidad reducida para corrección precisa de línea
+
+// --- Distancia mínima de seguridad (cm) ---
+const int DIST_STOP = 20;
+
+// --- Banderas de Modos de Operación ---
+bool modoRoomba = false;
+bool modoIR = false;
+
+void setup() {
+  Serial.begin(9600);
+  
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+  pinMode(ENA, OUTPUT);
+  pinMode(IN3, OUTPUT);
+  pinMode(IN4, OUTPUT);
+  pinMode(ENB, OUTPUT);
+  
+  pinMode(IR_PIN, INPUT);
+  
+  detener();
+  imprimirMenu();
+}
+
+void loop() {
+  // --- MODO IR (Seguidor de línea básico) ---
+  if (modoIR) {
+    ejecutarModoIR();
+    
+    // Comprobar si se cancela el modo
+    if (Serial.available() > 0) {
+      char tecla = Serial.read();
+      if (tecla == 'M' || tecla == 'm') {
+        modoIR = false;
+        detener();
+        Serial.println(">> Modo IR DESACTIVADO");
+        imprimirMenu();
+      }
+    }
+    return; // Sale del loop para concentrarse en ejecutar IR
+  }
+
+  // --- MODO ROOMBA (Evitación automática de obstáculos) ---
+  if (modoRoomba) {
+    int distancia = leerDistanciaCm();
+    
+    // Si detectamos obstáculos a menos de la distancia mínima de seguridad
+    if (distancia > 0 && distancia < DIST_STOP) {
+      detener();
+      Serial.print(">> [ROOMBA] Obstaculo a ");
+      Serial.print(distancia);
+      Serial.println(" cm -> girando 90 grados");
+      girar90();
+      Serial.println(">> [ROOMBA] Reanudando marcha...");
+    } else {
+      avanzar();
+    }
+    
+    // Comprobar si se cancela el modo
+    if (Serial.available() > 0) {
+      char tecla = Serial.read();
+      if (tecla == 'J' || tecla == 'j') {
+        modoRoomba = false;
+        detener();
+        Serial.println(">> Modo Roomba DESACTIVADO");
+        imprimirMenu();
+      }
+    }
+    return; // Sale del loop para concentrarse en ejecutar Roomba
+  }
+  
+  // --- MODO MANUAL (Bluetooth / Serial) ---
+  if (Serial.available() > 0) {
+    char tecla = Serial.read();
+    
+    switch (tecla) {
+      case 'W': case 'w':
+        avanzar();
+        Serial.println(">> AVANZANDO");
+        break;
+      case 'S': case 's':
+        retroceder();
+        Serial.println(">> RETROCEDIENDO");
+        break;
+      case 'A': case 'a':
+        girarIzquierda();
+        Serial.println(">> GIRANDO IZQUIERDA");
+        break;
+      case 'D': case 'd':
+        girarDerecha();
+        Serial.println(">> GIRANDO DERECHA");
+        break;
+      case 'X': case 'x':
+        detener();
+        Serial.println(">> DETENIDO");
+        break;
+      case '+': case '=':
+        velocidad = min(velocidad + PASO_VEL, 255);
+        Serial.print(">> Velocidad: ");
+        Serial.println(velocidad);
+        break;
+      case '-': case '_':
+        velocidad = max(velocidad - PASO_VEL, 60);
+        Serial.print(">> Velocidad: ");
+        Serial.println(velocidad);
+        break;
+      case 'J': case 'j':
+        modoRoomba = true;
+        Serial.println(">> Modo Roomba ACTIVADO - pulsa J para salir");
+        avanzar();
+        break;
+      case 'M': case 'm':
+        modoIR = true;
+        Serial.println(">> Modo IR ACTIVADO - pulsa M para salir");
+        break;
+      case '?':
+        imprimirMenu();
+        break;
+    }
+  }
+}
+
+// === Funciones de Lectura de Sensores ===
+
+long readUltrasonicDistance(int triggerPin, int echoPin) {
+  pinMode(triggerPin, OUTPUT);
+  digitalWrite(triggerPin, LOW);
+  delayMicroseconds(2);
+  
+  digitalWrite(triggerPin, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(triggerPin, LOW);
+  
+  pinMode(echoPin, INPUT);
+  return pulseIn(echoPin, HIGH);
+}
+
+int leerDistanciaCm() {
+  // Transforma el tiempo del pulso en centímetros
+  return 0.01723 * readUltrasonicDistance(TRIG_PIN, ECHO_PIN);
+}
+
+// === Lógica de Modos Especiales ===
+
+void girar90() {
+  girarDerecha();
+  delay(600); // Tiempo aproximado para girar 90 grados a velocidad estándar
+  detener();
+  delay(100);
+}
+
+void ejecutarModoIR() {
+  if (digitalRead(IR_PIN) == LOW) {
+    // Sensor sobre la línea negra -> Avanza recto
+    digitalWrite(IN1, HIGH); digitalWrite(IN2, LOW); analogWrite(ENA, velocidad);
+    digitalWrite(IN3, HIGH); digitalWrite(IN4, LOW); analogWrite(ENB, velocidad);
+  } else {
+    // Sensor fuera de la línea negra -> Corrige girando rápido hacia la derecha
+    digitalWrite(IN1, HIGH); digitalWrite(IN2, LOW); analogWrite(ENA, velocidad);
+    digitalWrite(IN3, HIGH); digitalWrite(IN4, LOW); analogWrite(ENB, VEL_GIRO_IR);
+  }
+}
+
+// === Funciones de Movimiento estándar ===
+
+void avanzar() {
+  digitalWrite(IN1, HIGH); digitalWrite(IN2, LOW);
+  analogWrite(ENA, velocidad);
+  digitalWrite(IN3, HIGH); digitalWrite(IN4, LOW);
+  analogWrite(ENB, velocidad);
+}
+
+void retroceder() {
+  digitalWrite(IN1, LOW); digitalWrite(IN2, HIGH);
+  analogWrite(ENA, velocidad);
+  digitalWrite(IN3, LOW); digitalWrite(IN4, HIGH);
+  analogWrite(ENB, velocidad);
+}
+
+void girarIzquierda() {
+  digitalWrite(IN1, LOW); digitalWrite(IN2, HIGH);
+  analogWrite(ENA, velocidad);
+  digitalWrite(IN3, HIGH); digitalWrite(IN4, LOW);
+  analogWrite(ENB, velocidad);
+}
+
+void girarDerecha() {
+  digitalWrite(IN1, HIGH); digitalWrite(IN2, LOW);
+  analogWrite(ENA, velocidad);
+  digitalWrite(IN3, LOW); digitalWrite(IN4, HIGH);
+  analogWrite(ENB, velocidad);
+}
+
+void detener() {
+  digitalWrite(IN1, LOW); digitalWrite(IN2, LOW);
+  analogWrite(ENA, 0);
+  digitalWrite(IN3, LOW); digitalWrite(IN4, LOW);
+  analogWrite(ENB, 0);
+}
+
+void imprimirMenu() {
+  Serial.println("=============================");
+  Serial.println(" CONTROL DE 2 MOTORES + SONAR");
+  Serial.println("=============================");
+  Serial.println("  W -> Avanzar");
+  Serial.println("  S -> Retroceder");
+  Serial.println("  A -> Girar Izquierda");
+  Serial.println("  D -> Girar Derecha");
+  Serial.println("  X -> Detener");
+  Serial.println("  J -> Modo Roomba ON/OFF");
+  Serial.println("  M -> Modo IR ON/OFF");
+  Serial.println("  + -> Aumentar velocidad");
+  Serial.println("  - -> Disminuir velocidad");
+  Serial.println("  ? -> Mostrar este menu");
+  Serial.println("=============================");
+  Serial.print(" Velocidad actual: ");
+  Serial.println(velocidad);
+  Serial.print(" Distancia de parada: ");
+  Serial.print(DIST_STOP);
+  Serial.println(" cm");
+  Serial.println("=============================");
+}`,
+        pins: [
+          { name: "IN1 (Motor A)", pin: "D2" },
+          { name: "IN2 (Motor A)", pin: "D3" },
+          { name: "ENA (PWM Motor A)", pin: "D9" },
+          { name: "IN3 (Motor B)", pin: "D4" },
+          { name: "IN4 (Motor B)", pin: "D5" },
+          { name: "ENB (PWM Motor B)", pin: "D10" },
+          { name: "HC-SR04 Trigger", pin: "D7" },
+          { name: "HC-SR04 Echo", pin: "D8" },
+          { name: "Sensor Infrarrojo IR", pin: "D6" }
+        ]
+      }
+    };
+
+    let activeTab = "basic";
+    let speed = 180;
+    
+    // --- 2D CANVAS SIMULATOR STATE ---
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    // Set fixed physical internal size, let CSS handle responsiveness
+    canvas.width = 400;
+    canvas.height = 300;
+
+    let car = {
+      x: 200,
+      y: 150,
+      angle: 0, // In radians
+      speed: 0, // Speed magnitude
+      targetSpeed: 0,
+      turnSpeed: 0,
+      width: 42,
+      height: 24,
+      color: "#10b981"
+    };
+
+    let simMode = "manual"; // 'manual', 'roomba', 'ir'
+    let obstacleRoomba = { x: 300, y: 110, r: 25 };
+    let obstacles = [
+      { x: 80, y: 80, r: 25 },
+      { x: 310, y: 80, r: 25 },
+      { x: 310, y: 220, r: 25 },
+      { x: 80, y: 220, r: 25 },
+      { x: 200, y: 150, r: 20 }
+    ];
+
+    // IR line path: Circular track
+    let linePath = [];
+    function createLinePath() {
+      linePath = [];
+      const centerX = 200;
+      const centerY = 150;
+      const rx = 130;
+      const ry = 90;
+      for (let a = 0; a < Math.PI * 2; a += 0.05) {
+        linePath.push({
+          x: centerX + Math.cos(a) * rx,
+          y: centerY + Math.sin(a) * ry
+        });
+      }
+    }
+    createLinePath();
+
+    // Loop interval reference
+    let lastTime = 0;
+    let autonomousStepTimer = 0;
+    let autonomousState = 0; // 0: avanza, 1: para, 2: gira, 3: avanza2, 4: para_final
+
+    // Initialize Page
+    window.onload = function() {
+      switchTab('basic');
+      // Start Simulator Loop
+      requestAnimationFrame(simulatorLoop);
+      
+      // Bind Keyboard Events for immersive control
+      window.addEventListener('keydown', handleKeyDown);
+      
+      // Canvas hover interactions
+      const container = canvas.parentElement;
+      container.addEventListener('mouseenter', () => {
+        if (simMode === 'manual') {
+          document.getElementById('canvas-overlay').style.opacity = "1";
+        }
+      });
+      container.addEventListener('mouseleave', () => {
+        document.getElementById('canvas-overlay').style.opacity = "0";
+      });
+    }
+
+    // --- Tab Switching Logic ---
+    function switchTab(tabKey) {
+      activeTab = tabKey;
+      
+      // Update Tab CSS
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.className = "tab-btn flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 transition-all duration-200";
+      });
+      
+      const activeBtn = document.getElementById(`btn-${tabKey}`);
+      activeBtn.className = "tab-btn flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-sm font-medium transition-all duration-200 bg-emerald-600 text-slate-950 shadow-md shadow-emerald-600/10";
+
+      // Fill in Code details
+      const selected = codes[tabKey];
+      document.getElementById('code-filename').innerText = selected.filename;
+      document.getElementById('code-display').innerText = selected.code;
+      document.getElementById('code-desc').innerText = selected.description;
+      document.getElementById('code-size').innerText = selected.size;
+
+      // Update schema pin mapping UI
+      const mapGrid = document.getElementById('pin-mapping-grid');
+      mapGrid.innerHTML = "";
+      selected.pins.forEach(p => {
+        mapGrid.innerHTML += `
+          <div class="bg-slate-950 p-2 rounded-lg border border-slate-800 flex justify-between items-center">
+            <span class="text-slate-400 font-medium">${p.name}</span>
+            <span class="bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded font-bold font-mono text-[10px] border border-emerald-500/20">${p.pin}</span>
+          </div>
+        `;
+      });
+
+      // Synchronize Simulator Mode automatically for better UX
+      if (tabKey === 'basic') {
+        setSimMode('basic');
+        // Reset autonomous state machine
+        autonomousState = 0;
+        autonomousStepTimer = 0;
+        car.x = 200;
+        car.y = 150;
+        car.angle = 0;
+      } else if (tabKey === 'bluetooth') {
+        setSimMode('manual');
+        car.x = 200;
+        car.y = 150;
+        car.angle = 0;
+      } else if (tabKey === 'advanced') {
+        setSimMode('roomba');
+        car.x = 120;
+        car.y = 150;
+        car.angle = 0.5;
+      }
+
+      printToSerial(`--- Cargado: ${selected.filename} ---`);
+      if (tabKey === 'bluetooth' || tabKey === 'advanced') {
+        printMenuToSerial(tabKey);
+      }
+    }
+
+    // --- Interactive Serial Console Outputs ---
+    function printToSerial(text, isError = false) {
+      const out = document.getElementById('serial-output');
+      const div = document.createElement('div');
+      if (isError) {
+        div.className = "text-red-400";
+      }
+      div.innerText = text;
+      out.appendChild(div);
+      out.scrollTop = out.scrollHeight;
+    }
+
+    function clearSerial() {
+      document.getElementById('serial-output').innerHTML = '<div class="text-slate-500">Monitor limpiado. Esperando eventos...</div>';
+    }
+
+    function printMenuToSerial(tabKey) {
+      if (tabKey === 'bluetooth') {
+        printToSerial("=============================");
+        printToSerial("    CONTROL DE 2 MOTORES     ");
+        printToSerial("=============================");
+        printToSerial("  W -> Avanzar");
+        printToSerial("  S -> Retroceder");
+        printToSerial("  A -> Girar Izquierda");
+        printToSerial("  D -> Girar Derecha");
+        printToSerial("  X -> Detener");
+        printToSerial("  + -> Aumentar velocidad");
+        printToSerial("  - -> Disminuir velocidad");
+        printToSerial("  ? -> Mostrar este menú");
+        printToSerial("=============================");
+        printToSerial(` Velocidad actual: ${speed}`);
+        printToSerial("=============================");
+      } else if (tabKey === 'advanced') {
+        printToSerial("=============================");
+        printToSerial(" CONTROL DE 2 MOTORES + SONAR");
+        printToSerial("=============================");
+        printToSerial("  W -> Avanzar");
+        printToSerial("  S -> Retroceder");
+        printToSerial("  A -> Girar Izquierda");
+        printToSerial("  D -> Girar Derecha");
+        printToSerial("  X -> Detener");
+        printToSerial("  J -> Modo Roomba ON/OFF");
+        printToSerial("  M -> Modo IR ON/OFF");
+        printToSerial("  + -> Aumentar velocidad");
+        printToSerial("  - -> Disminuir velocidad");
+        printToSerial("  ? -> Mostrar este menu");
+        printToSerial("=============================");
+        printToSerial(` Velocidad actual: ${speed}`);
+        printToSerial(" Distancia de parada: 20 cm");
+        printToSerial("=============================");
+      }
+    }
+
+    // --- Action Button Events (Copy / Download) ---
+    function copyCurrentCode() {
+      const codeText = codes[activeTab].code;
+      const copier = document.getElementById('hidden-copier');
+      copier.value = codeText;
+      copier.select();
+      document.execCommand('copy');
+      
+      showToast("¡Código Copiado!", `Se copió ${codes[activeTab].filename} al portapapeles.`);
+    }
+
+    function downloadCurrentCode() {
+      const selected = codes[activeTab];
+      const blob = new Blob([selected.code], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = selected.filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      showToast("Descarga Iniciada", `Guardando ${selected.filename} en tu dispositivo.`);
+    }
+
+    function showToast(title, text) {
+      const toast = document.getElementById('toast');
+      const toastText = document.getElementById('toast-text');
+      toastText.previousElementSibling.innerText = title;
+      toastText.innerText = text;
+      
+      // Animations
+      toast.classList.remove('translate-y-24', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+      
+      setTimeout(() => {
+        toast.classList.remove('translate-y-0', 'opacity-100');
+        toast.classList.add('translate-y-24', 'opacity-0');
+      }, 3000);
+    }
+
+    // --- Simulation Mode Management ---
+    function setSimMode(mode) {
+      simMode = mode;
+      
+      // Update Simulator buttons visual state
+      const btnManual = document.getElementById('sim-btn-manual');
+      const btnRoomba = document.getElementById('sim-btn-roomba');
+      const btnIR = document.getElementById('sim-btn-ir');
+
+      // Roomba / IR buttons
+      const rToggle = document.getElementById('roomba-toggle-btn');
+      const irToggle = document.getElementById('ir-toggle-btn');
+
+      btnManual.className = "px-2 py-1 rounded font-semibold text-slate-500";
+      btnRoomba.className = "px-2 py-1 rounded font-semibold text-slate-500";
+      btnIR.className = "px-2 py-1 rounded font-semibold text-slate-500";
+      
+      rToggle.className = "flex-grow py-1.5 bg-slate-800/80 hover:bg-slate-800 rounded-lg text-[10px] font-bold border border-slate-700 text-slate-300";
+      irToggle.className = "flex-grow py-1.5 bg-slate-800/80 hover:bg-slate-800 rounded-lg text-[10px] font-bold border border-slate-700 text-slate-300";
+
+      // Stop current actions
+      car.speed = 0;
+      car.targetSpeed = 0;
+      car.turnSpeed = 0;
+
+      if (mode === 'manual') {
+        btnManual.className = "px-2 py-1 rounded font-semibold bg-emerald-600 text-slate-950";
+        printToSerial(">> Modo MANUAL activado.");
+      } else if (mode === 'roomba') {
+        btnRoomba.className = "px-2 py-1 rounded font-semibold bg-emerald-600 text-slate-950";
+        rToggle.className = "flex-grow py-1.5 bg-emerald-500 text-slate-950 rounded-lg text-[10px] font-bold shadow-md shadow-emerald-500/20";
+        // Place car in a safe starting position
+        car.x = 100;
+        car.y = 100;
+        car.angle = 0.5;
+        printToSerial(">> Modo Roomba ACTIVADO — pulsa J para salir");
+      } else if (mode === 'ir') {
+        btnIR.className = "px-2 py-1 rounded font-semibold bg-emerald-600 text-slate-950";
+        irToggle.className = "flex-grow py-1.5 bg-emerald-500 text-slate-950 rounded-lg text-[10px] font-bold shadow-md shadow-emerald-500/20";
+        // Place car exactly on the track start
+        car.x = linePath[0].x;
+        car.y = linePath[0].y;
+        car.angle = Math.PI / 2;
+        printToSerial(">> Modo IR ACTIVADO — pulsa M para salir");
+      } else if (mode === 'basic') {
+        printToSerial(">> Simulación Básica Autónoma cargada.");
+      }
+    }
+
+    // --- Driving keys & Keyboard handler ---
+    function sendKey(tecla) {
+      if (activeTab === 'basic') {
+        printToSerial("Comando ignorado: El código básico no responde a comandos externos.", true);
+        return;
+      }
+
+      printToSerial(`Envio serie: '${tecla}'`);
+      
+      const char = tecla.toLowerCase();
+      
+      if (char === 'w') {
+        car.targetSpeed = (speed / 255) * 2; // Map 0-255 to physical speed representation
+        car.turnSpeed = 0;
+        printToSerial(">> AVANZANDO");
+      } else if (char === 's') {
+        car.targetSpeed = -(speed / 255) * 1.5;
+        car.turnSpeed = 0;
+        printToSerial(">> RETROCEDIENDO");
+      } else if (char === 'a') {
+        // Spin Left
+        car.targetSpeed = 0.4;
+        car.turnSpeed = -0.06;
+        printToSerial(">> GIRANDO IZQUIERDA");
+      } else if (char === 'd') {
+        // Spin Right
+        car.targetSpeed = 0.4;
+        car.turnSpeed = 0.06;
+        printToSerial(">> GIRANDO DERECHA");
+      } else if (char === 'x') {
+        car.targetSpeed = 0;
+        car.turnSpeed = 0;
+        printToSerial(">> DETENIDO");
+      } else if (tecla === '+' || tecla === '=') {
+        speed = Math.min(speed + 20, 255);
+        document.getElementById('speed-label').innerText = speed;
+        printToSerial(`>> Velocidad: ${speed}`);
+      } else if (tecla === '-' || tecla === '_') {
+        speed = Math.max(speed - 20, 60);
+        document.getElementById('speed-label').innerText = speed;
+        printToSerial(`>> Velocidad: ${speed}`);
+      } else if (char === 'j') {
+        if (simMode === 'roomba') {
+          setSimMode('manual');
+          printToSerial(">> Modo Roomba DESACTIVADO");
+        } else {
+          setSimMode('roomba');
+        }
+      } else if (char === 'm') {
+        if (simMode === 'ir') {
+          setSimMode('manual');
+          printToSerial(">> Modo IR DESACTIVADO");
+        } else {
+          setSimMode('ir');
+        }
+      } else if (tecla === '?') {
+        printMenuToSerial(activeTab);
+      }
+    }
+
+    function handleKeyDown(e) {
+      // Evitamos disparar teclas cuando el usuario escribe en inputs
+      if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA') return;
+      
+      const key = e.key;
+      const keyUpper = key.toUpperCase();
+      
+      if (['W', 'A', 'S', 'D', 'X', '+', '-', 'J', 'M', '?'].includes(keyUpper)) {
+        e.preventDefault();
+        sendKey(keyUpper);
+      }
+    }
+
+    // --- 2D Engine Physics & Renderer ---
+    function simulatorLoop(timestamp) {
+      if (!lastTime) lastTime = timestamp;
+      const dt = timestamp - lastTime;
+      lastTime = timestamp;
+
+      updatePhysics(dt);
+      drawSimulation();
+
+      requestAnimationFrame(simulatorLoop);
+    }
+
+    function updatePhysics(dt) {
+      if (!dt) return;
+
+      // 1. ATONOMOUS CODE TIMINGS (Basic Autononous Mode)
+      if (simMode === 'basic') {
+        autonomousStepTimer += dt;
+        
+        // Loop State Machine:
+        // State 0: Avanza 10s
+        // State 1: Para 1s
+        // State 2: Gira Derecha 2s
+        // State 3: Avanza otros 10s
+        // State 4: Detenido indefinidamente (while true)
+        
+        if (autonomousState === 0) {
+          car.targetSpeed = 1.2;
+          car.turnSpeed = 0;
+          if (autonomousStepTimer >= 10000) {
+            autonomousState = 1;
+            autonomousStepTimer = 0;
+            printToSerial("[Arduino] parar()");
+          }
+        } else if (autonomousState === 1) {
+          car.targetSpeed = 0;
+          car.turnSpeed = 0;
+          if (autonomousStepTimer >= 1000) {
+            autonomousState = 2;
+            autonomousStepTimer = 0;
+            printToSerial("[Arduino] girarDerecha()");
+          }
+        } else if (autonomousState === 2) {
+          car.targetSpeed = 0.5;
+          car.turnSpeed = 0.05;
+          if (autonomousStepTimer >= 2000) {
+            autonomousState = 3;
+            autonomousStepTimer = 0;
+            printToSerial("[Arduino] avanzar()");
+          }
+        } else if (autonomousState === 3) {
+          car.targetSpeed = 1.2;
+          car.turnSpeed = 0;
+          if (autonomousStepTimer >= 10000) {
+            autonomousState = 4;
+            autonomousStepTimer = 0;
+            printToSerial("[Arduino] Final del bucle: parar() y bloqueo loop()");
+          }
+        } else if (autonomousState === 4) {
+          car.targetSpeed = 0;
+          car.turnSpeed = 0;
+        }
+      }
+
+      // 2. ROOMBA MODE AI (Automatic Obstacle Avoidance)
+      if (simMode === 'roomba') {
+        // Move forward by default
+        car.targetSpeed = (speed / 255) * 1.5;
+        car.turnSpeed = 0;
+
+        // Cast ray straight forward (Ultrasonic distance measurement)
+        const sonarDistance = castSonarRay();
+
+        // If distance < 20cm (where 1px = 0.5cm approx, so 20cm is roughly 40px)
+        const limitDistancePx = 40; 
+        if (sonarDistance < limitDistancePx) {
+          car.targetSpeed = 0;
+          car.speed = 0;
+          printToSerial(`>> [ROOMBA] Obstáculo a ${Math.round(sonarDistance * 0.5)} cm → girando 90°`);
+          
+          // Simulated 90 degree turn (instant angular shift to simplify simulation & guarantee evasive maneuver)
+          car.angle += Math.PI / 2;
+          
+          // Small push so it doesn't get stuck in boundaries
+          car.x += Math.cos(car.angle) * 8;
+          car.y += Math.sin(car.angle) * 8;
+          
+          printToSerial(">> [ROOMBA] Reanudando marcha...");
+        }
+      }
+
+      // 3. INFRARED LINE FOLLOWER MODE AI
+      if (simMode === 'ir') {
+        // Lógica del PDF:
+        // if (digitalRead(IR_PIN) == LOW) -> Avanza recto (velocidad)
+        // else -> Fuera de línea: corrige rápido girando a la derecha (velocidad, VEL_GIRO_IR)
+        
+        // El sensor IR está localizado ligeramente al frente y al centro-derecho del coche
+        const irOffsetDist = 18;
+        const irOffsetX = car.x + Math.cos(car.angle + 0.1) * irOffsetDist;
+        const irOffsetY = car.y + Math.sin(car.angle + 0.1) * irOffsetDist;
+
+        // Comprobamos si el punto del sensor IR está encima del circuito negro
+        const onLine = isPointNearLine(irOffsetX, irOffsetY);
+
+        if (onLine) {
+          // Sensor sobre la línea -> Avanzar recto
+          car.targetSpeed = (speed / 255) * 1.5;
+          car.turnSpeed = 0.01; // Ajuste leve natural de órbita
+        } else {
+          // Sensor fuera de la línea -> Girar a la derecha para volver a entrar
+          car.targetSpeed = (speed / 255) * 0.8;
+          car.turnSpeed = 0.08; // Corrección cerrada hacia la derecha
+        }
+      }
+
+      // Physics integration
+      car.speed += (car.targetSpeed - car.speed) * 0.1;
+      car.angle += car.turnSpeed;
+
+      // Update position
+      car.x += Math.cos(car.angle) * car.speed;
+      car.y += Math.sin(car.angle) * car.speed;
+
+      // Wrap-around screen margins (Except in roomba mode, where walls repel)
+      if (simMode === 'roomba') {
+        const padding = 15;
+        if (car.x < padding) { car.x = padding; car.angle += Math.PI/2; }
+        if (car.x > canvas.width - padding) { car.x = canvas.width - padding; car.angle += Math.PI/2; }
+        if (car.y < padding) { car.y = padding; car.angle += Math.PI/2; }
+        if (car.y > canvas.height - padding) { car.y = canvas.height - padding; car.angle += Math.PI/2; }
+      } else {
+        if (car.x < -20) car.x = canvas.width + 10;
+        if (car.x > canvas.width + 20) car.x = -10;
+        if (car.y < -20) car.y = canvas.height + 10;
+        if (car.y > canvas.height + 20) car.y = -10;
+      }
+    }
+
+    // Helper functions for line tracking AI
+    function isPointNearLine(px, py) {
+      // Check distance to closest line path point
+      let minDistance = 999;
+      for (let i = 0; i < linePath.length; i++) {
+        const dx = linePath[i].x - px;
+        const dy = linePath[i].y - py;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        if (dist < minDistance) {
+          minDistance = dist;
+        }
+      }
+      return minDistance < 14; // Width of the line track in px
+    }
+
+    // Ultrasonic Sonar Raycasting
+    function castSonarRay() {
+      // Sensor point at the front of the car
+      const sensorX = car.x + Math.cos(car.angle) * (car.width / 2);
+      const sensorY = car.y + Math.sin(car.angle) * (car.width / 2);
+
+      let closestDistance = 150; // Max sonar range
+
+      // Check distance to walls
+      const walls = [
+        { x1: 0, y1: 0, x2: canvas.width, y2: 0 },
+        { x1: canvas.width, y1: 0, x2: canvas.width, y2: canvas.height },
+        { x1: canvas.width, y1: canvas.height, x2: 0, y2: canvas.height },
+        { x1: 0, y1: canvas.height, x2: 0, y2: 0 }
+      ];
+
+      // Combine walls and obstacles circles
+      obstacles.forEach(obs => {
+        // Simple circle intersection with ray
+        const distToCircle = getRayCircleIntersection(sensorX, sensorY, car.angle, obs.x, obs.y, obs.r);
+        if (distToCircle !== null && distToCircle < closestDistance) {
+          closestDistance = distToCircle;
+        }
+      });
+
+      // Simple ray wall intersection
+      walls.forEach(w => {
+        const distToWall = getRaySegmentIntersection(sensorX, sensorY, car.angle, w.x1, w.y1, w.x2, w.y2);
+        if (distToWall !== null && distToWall < closestDistance) {
+          closestDistance = distToWall;
+        }
+      });
+
+      return closestDistance;
+    }
+
+    function getRayCircleIntersection(rx, ry, angle, cx, cy, radius) {
+      const dx = Math.cos(angle);
+      const dy = Math.sin(angle);
+      
+      const ocx = rx - cx;
+      const ocy = ry - cy;
+
+      const a = dx*dx + dy*dy;
+      const b = 2 * (ocx * dx + ocy * dy);
+      const c = ocx*ocx + ocy*ocy - radius*radius;
+
+      const discriminant = b*b - 4*a*c;
+      if (discriminant < 0) {
+        return null; // No intersection
+      } else {
+        const t1 = (-b - Math.sqrt(discriminant)) / (2*a);
+        const t2 = (-b + Math.sqrt(discriminant)) / (2*a);
+        if (t1 > 0) return t1;
+        if (t2 > 0) return t2;
+      }
+      return null;
+    }
+
+    function getRaySegmentIntersection(rx, ry, angle, x1, y1, x2, y2) {
+      const r_dx = Math.cos(angle);
+      const r_dy = Math.sin(angle);
+
+      const s_dx = x2 - x1;
+      const s_dy = y2 - y1;
+
+      const denom = r_dx * s_dy - r_dy * s_dx;
+      if (Math.abs(denom) < 0.0001) return null; // Parallel
+
+      const u = ((x1 - rx) * r_dy - (y1 - ry) * r_dx) / denom;
+      const t = ((x1 - rx) * s_dy - (y1 - ry) * s_dx) / denom;
+
+      if (t >= 0 && u >= 0 && u <= 1) {
+        return t;
+      }
+      return null;
+    }
+
+    // --- Renderer Drawing Function ---
+    function drawSimulation() {
+      // Clear Canvas with cyber design background
+      ctx.fillStyle = "#020617";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Draw subtle background grid
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 1;
+      const gridSize = 20;
+      for (let x = 0; x < canvas.width; x += gridSize) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, canvas.height);
+        ctx.stroke();
+      }
+      for (let y = 0; y < canvas.height; y += gridSize) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(canvas.width, y);
+        ctx.stroke();
+      }
+
+      // Draw track if IR Mode is active
+      if (simMode === 'ir') {
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 32;
+        ctx.beginPath();
+        ctx.ellipse(200, 150, 130, 90, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = "#020617";
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.ellipse(200, 150, 130, 90, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = "#38bdf8"; // Cyan track core guide
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.ellipse(200, 150, 130, 90, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Draw obstacles if Roomba Mode is active
+      if (simMode === 'roomba') {
+        obstacles.forEach(obs => {
+          ctx.beginPath();
+          ctx.arc(obs.x, obs.y, obs.r, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(225, 29, 72, 0.2)";
+          ctx.fill();
+          ctx.strokeStyle = "#f43f5e";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          
+          // Draw mini core
+          ctx.beginPath();
+          ctx.arc(obs.x, obs.y, 4, 0, Math.PI * 2);
+          ctx.fillStyle = "#f43f5e";
+          ctx.fill();
+        });
+      }
+
+      // Draw Sonic range wave under the car if active
+      if (simMode === 'roomba') {
+        const distance = castSonarRay();
+        const sensorX = car.x + Math.cos(car.angle) * (car.width / 2);
+        const sensorY = car.y + Math.sin(car.angle) * (car.width / 2);
+
+        // draw ray beam
+        ctx.beginPath();
+        ctx.moveTo(sensorX, sensorY);
+        ctx.lineTo(sensorX + Math.cos(car.angle) * distance, sensorY + Math.sin(car.angle) * distance);
+        ctx.strokeStyle = "rgba(16, 185, 129, 0.4)";
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([2, 4]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // draw collision/impact dot
+        ctx.beginPath();
+        ctx.arc(sensorX + Math.cos(car.angle) * distance, sensorY + Math.sin(car.angle) * distance, 4, 0, Math.PI * 2);
+        ctx.fillStyle = "#ef4444";
+        ctx.fill();
+      }
+
+      // Draw IR Sensor tracking dot if active
+      if (simMode === 'ir') {
+        const irOffsetDist = 18;
+        const irOffsetX = car.x + Math.cos(car.angle + 0.1) * irOffsetDist;
+        const irOffsetY = car.y + Math.sin(car.angle + 0.1) * irOffsetDist;
+        const onLine = isPointNearLine(irOffsetX, irOffsetY);
+
+        ctx.beginPath();
+        ctx.arc(irOffsetX, irOffsetY, 4, 0, Math.PI * 2);
+        ctx.fillStyle = onLine ? "#10b981" : "#ef4444";
+        ctx.fill();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      // Draw Robot Car Body
+      ctx.save();
+      ctx.translate(car.x, car.y);
+      ctx.rotate(car.angle);
+
+      // Chassis shadow
+      ctx.shadowColor = "#000000";
+      ctx.shadowBlur = 8;
+      ctx.shadowOffsetY = 2;
+
+      // Draw Main Acrylic Board (Chassis)
+      ctx.fillStyle = "rgba(15, 23, 42, 0.95)";
+      ctx.strokeStyle = car.color;
+      ctx.lineWidth = 2.5;
+      
+      // Rounded robot shape
+      ctx.beginPath();
+      ctx.roundRect(-car.width/2, -car.height/2, car.width, car.height, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.shadowColor = "transparent"; // Reset shadow
+
+      // Draw Wheels (Black / Grey rims)
+      ctx.fillStyle = "#1e293b";
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 1;
+      // Front-Left Wheel
+      ctx.fillRect(-car.width/2 + 6, -car.height/2 - 4, 12, 4);
+      ctx.strokeRect(-car.width/2 + 6, -car.height/2 - 4, 12, 4);
+      // Back-Left Wheel
+      ctx.fillRect(car.width/2 - 18, -car.height/2 - 4, 12, 4);
+      ctx.strokeRect(car.width/2 - 18, -car.height/2 - 4, 12, 4);
+      // Front-Right Wheel
+      ctx.fillRect(-car.width/2 + 6, car.height/2, 12, 4);
+      ctx.strokeRect(-car.width/2 + 6, car.height/2, 12, 4);
+      // Back-Right Wheel
+      ctx.fillRect(car.width/2 - 18, car.height/2, 12, 4);
+      ctx.strokeRect(car.width/2 - 18, car.height/2, 12, 4);
+
+      // Microcontroller board sketch (Arduino Uno) on top
+      ctx.fillStyle = "#1e40af"; // Blue PCB
+      ctx.beginPath();
+      ctx.roundRect(-10, -8, 22, 16, 2);
+      ctx.fill();
+      
+      // L293D Bridge H chip sketch
+      ctx.fillStyle = "#020617";
+      ctx.fillRect(-6, -3, 10, 6);
+      ctx.fillStyle = "#94a3b8"; // Notch/Pin highlight
+      ctx.fillRect(-6, -1, 2, 2);
+
+      // Decorative Direction indicator (Sonar/Eye look) at the front
+      ctx.fillStyle = "#e2e8f0";
+      ctx.beginPath();
+      ctx.arc(car.width/2 - 6, -5, 3, 0, Math.PI * 2);
+      ctx.arc(car.width/2 - 6, 5, 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+
+      // UI Info Layer inside canvas
+      ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+      ctx.fillRect(10, 10, 140, 48);
+      ctx.strokeStyle = "rgba(255,255,255,0.1)";
+      ctx.strokeRect(10, 10, 140, 48);
+
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "bold 9px monospace";
+      ctx.fillText(`MODO: ${simMode.toUpperCase()}`, 16, 22);
+      
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "9px monospace";
+      ctx.fillText(`V: ${Math.round(car.speed * 100)}%`, 16, 34);
+      ctx.fillText(`POS: ${Math.round(car.x)},${Math.round(car.y)}`, 16, 46);
+    }
+  </script>
+</body>
+</html>
